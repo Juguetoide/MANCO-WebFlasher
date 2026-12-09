@@ -6,6 +6,10 @@
       "chipFamily": "ESP32-S3",
       "versions": [
         {
+          "version": "1.0.10",
+          "update": "firmware/lightgun/MANCO-Gen1-v1.0.10-update.bin"
+        },
+        {
           "version": "1.0.6",
           "update": "firmware/lightgun/MANCO-Gen1-v1.0.6-update.bin"
         }
