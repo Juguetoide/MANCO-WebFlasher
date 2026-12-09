@@ -1,7 +1,1 @@
-{
-  "lightgun": {
-    "1.0.10": "Reintentos de cámara al arrancar y número de serie por pistola.",
-    "1.0.8": "Corrige el falso aviso de cámara no disponible al conectar la app.",
-    "1.0.6": "Base sin cambios de cámara: pedal vinculado por Bluetooth."
-  }
-}
+{}
