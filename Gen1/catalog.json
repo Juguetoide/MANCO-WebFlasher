@@ -1,0 +1,28 @@
+{
+  "devices": [
+    {
+      "id": "lightgun",
+      "name": "Pistola (Lightgun)",
+      "chipFamily": "ESP32-S3",
+      "versions": [
+        {
+          "version": "1.0.10",
+          "update": "firmware/lightgun/MANCO-Gen1-v1.0.10-update.bin",
+          "factory": "firmware/lightgun/MANCO-Gen1-v1.0.10-factory.bin"
+        }
+      ]
+    },
+    {
+      "id": "pedal",
+      "name": "Pedal",
+      "chipFamily": "ESP32",
+      "versions": [
+        {
+          "version": "4.1",
+          "update": "firmware/pedal/MANCO-Pedal-v4.1-update.bin",
+          "factory": "firmware/pedal/MANCO-Pedal-v4.1-factory.bin"
+        }
+      ]
+    }
+  ]
+}
