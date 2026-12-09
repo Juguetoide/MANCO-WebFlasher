@@ -8,19 +8,16 @@
         {
           "version": "1.0.10",
           "update": "firmware/lightgun/MANCO-Gen1-v1.0.10-update.bin",
-          "factory": "firmware/lightgun/MANCO-Gen1-v1.0.10-factory.bin",
           "note": "Reintentos de cámara al arrancar y número de serie por pistola."
         },
         {
           "version": "1.0.8",
           "update": "firmware/lightgun/MANCO-Gen1-v1.0.8-update.bin",
-          "factory": "firmware/lightgun/MANCO-Gen1-v1.0.8-factory.bin",
           "note": "Corrige el falso aviso de cámara no disponible al conectar la app."
         },
         {
           "version": "1.0.6",
           "update": "firmware/lightgun/MANCO-Gen1-v1.0.6-update.bin",
-          "factory": "firmware/lightgun/MANCO-Gen1-v1.0.6-factory.bin",
           "note": "Base sin cambios de cámara: pedal vinculado por Bluetooth."
         }
       ]
@@ -32,8 +29,7 @@
       "versions": [
         {
           "version": "4.1",
-          "update": "firmware/pedal/MANCO-Pedal-v4.1-update.bin",
-          "factory": "firmware/pedal/MANCO-Pedal-v4.1-factory.bin"
+          "update": "firmware/pedal/MANCO-Pedal-v4.1-update.bin"
         }
       ]
     }

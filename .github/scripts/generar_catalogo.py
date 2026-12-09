@@ -1,7 +1,6 @@
 """Genera Gen1/catalog.json a partir de los .bin de Gen1/firmware/<dispositivo>/.
 
-Nombres esperados:  <Nombre>-v<version>-update.bin  y  <Nombre>-v<version>-factory.bin
-Una version aparece solo si existen los dos archivos. Notas opcionales en Gen1/notas.json.
+Nombre esperado:  <Nombre>-v<version>-update.bin  (los -factory.bin no se publican) Notas opcionales en Gen1/notas.json.
 """
 import json, re
 from pathlib import Path
@@ -12,7 +11,7 @@ DISPOSITIVOS = {
     'lightgun': ('Pistola (Lightgun)', 'ESP32-S3'),
     'pedal': ('Pedal', 'ESP32'),
 }
-PATRON = re.compile(r'^.+-v(\d+(?:\.\d+)*)-(update|factory)\.bin$')
+PATRON = re.compile(r'^.+-v(\d+(?:\.\d+)*)-(update)\.bin$')
 
 notas_ruta = RAIZ / 'notas.json'
 notas = json.loads(notas_ruta.read_text(encoding='utf-8')) if notas_ruta.exists() else {}
@@ -30,8 +29,8 @@ for dev in ids:
             porVersion.setdefault(m.group(1), {})[m.group(2)] = f'firmware/{dev}/{f.name}'
     versiones = []
     for v in sorted(porVersion, key=lambda s: tuple(int(x) for x in s.split('.')), reverse=True):
-        if len(porVersion[v]) == 2:
-            e = {'version': v, 'update': porVersion[v]['update'], 'factory': porVersion[v]['factory']}
+        if 'update' in porVersion[v]:
+            e = {'version': v, 'update': porVersion[v]['update']}
             if notas.get(dev, {}).get(v):
                 e['note'] = notas[dev][v]
             versiones.append(e)

@@ -41,13 +41,6 @@
     <select id="version" autocomplete="off"></select>
     <p class="note" id="note"></p>
 
-    <label for="mode">Instalación</label>
-    <select id="mode" autocomplete="off">
-      <option value="update">Actualizar (conserva tus ajustes)</option>
-      <option value="factory">Placa nueva (borra todo)</option>
-    </select>
-    <p class="note" id="modeNote"></p>
-
     <p id="none" hidden>Todavía no hay firmware publicado para este dispositivo.</p>
 
     <esp-web-install-button id="flash">
@@ -92,23 +85,17 @@ function update() {
   const d = catalog.devices[$('device').value];
   const v = d.versions[$('version').value];
   $('note').textContent = v?.note || '';
-  const factory = $('mode').value === 'factory';
-  $('modeNote').textContent = factory
-    ? 'Borra ajustes, calibración y vínculos. Solo para placas nuevas.'
-    : 'Para una MANCO que ya funciona.';
   if (!v) return;
   const part = (file, offset) => ({ path: new URL(file, location.href).href, offset });
   const manifest = {
     name: `MANCO ${d.name}`,
     version: v.version,
-    // false = ESP Web Tools borra toda la memoria antes de escribir; true = pregunta (sin marcar)
-    new_install_prompt_erase: !factory,
+    // true = ESP Web Tools pregunta si borrar (sin marcar); false borraria toda la memoria
+    new_install_prompt_erase: true,
     new_install_improv_wait_time: 0,
     builds: [{
       chipFamily: d.chipFamily,
-      parts: factory
-        ? [part(v.factory, 0)]
-        : [part('firmware/otadata-blank.bin', 0xE000), part(v.update, 0x10000)]
+      parts: [part('firmware/otadata-blank.bin', 0xE000), part(v.update, 0x10000)]
     }]
   };
   if (blobUrl) URL.revokeObjectURL(blobUrl);
@@ -118,7 +105,6 @@ function update() {
 
 $('device').onchange = fillVersions;
 $('version').onchange = update;
-$('mode').onchange = update;
 </script>
 </body>
 </html>
