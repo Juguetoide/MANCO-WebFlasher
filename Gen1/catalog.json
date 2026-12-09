@@ -6,11 +6,6 @@
       "chipFamily": "ESP32-S3",
       "versions": [
         {
-          "version": "1.0.10",
-          "update": "firmware/lightgun/MANCO-Gen1-v1.0.10-update.bin",
-          "note": "Reintentos de cámara al arrancar y número de serie por pistola."
-        },
-        {
           "version": "1.0.6",
           "update": "firmware/lightgun/MANCO-Gen1-v1.0.6-update.bin",
           "note": "Base sin cambios de cámara: pedal vinculado por Bluetooth."
