@@ -1,0 +1,23 @@
+name: Actualizar catalogo
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Gen1/firmware/**'
+      - 'Gen1/notas.json'
+      - '.github/scripts/generar_catalogo.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  catalogo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python .github/scripts/generar_catalogo.py
+      - name: Guardar catalog.json si cambio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Gen1/catalog.json
+          git diff --cached --quiet || (git commit -m "Actualizar catalogo" && git push)
