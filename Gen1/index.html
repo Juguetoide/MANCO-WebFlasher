@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MANCO Web Flasher</title>
-<script type="module" src="https://unpkg.com/esp-web-tools@10.0.1/dist/web/install-button.js?module"></script>
 <style>
   :root{--bg:#f3f4f6;--card:#fff;--fg:#1a1c20;--mut:#5b6270;--ac:#ff6a2b;--bd:#d6d9df;--err:#d63c3c}
   @media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1e2128;--fg:#e9ebef;--mut:#9aa1ad;--bd:#343842}}
@@ -19,8 +18,12 @@
   select{width:100%;font:inherit;padding:12px;margin-top:6px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
   .mut{color:var(--mut)} .note{min-height:1.5em;font-size:.9rem;color:var(--mut);margin:6px 0 0}
   #flash{margin-top:20px;display:block;text-align:center}
-  esp-web-install-button button{width:100%;font:inherit;font-weight:700;padding:14px;border:0;border-radius:8px;background:var(--ac);color:#fff;cursor:pointer}
-  esp-web-install-button button:hover{filter:brightness(1.08)}
+  #flash button{width:100%;font:inherit;font-weight:700;padding:14px;border:0;border-radius:8px;background:var(--ac);color:#fff;cursor:pointer}
+  #flash button:hover{filter:brightness(1.08)}
+  #flash button:disabled{opacity:.6;cursor:default}
+  progress{width:100%;margin-top:12px;accent-color:var(--ac)}
+  #status{margin:8px 0 0;font-weight:600}
+  #status.err{color:var(--err)}
   #warn{color:var(--err);margin:16px 0 0}
   ul{padding-left:20px;color:var(--mut);font-size:.9rem}
   #none{color:var(--mut);text-align:center;margin:20px 0 0}
@@ -43,25 +46,28 @@
 
     <p id="none" hidden>Todavía no hay firmware publicado para este dispositivo.</p>
 
-    <esp-web-install-button id="flash">
-      <button slot="activate">Flashear firmware</button>
-      <span slot="unsupported"></span>
-      <span slot="not-allowed"></span>
-    </esp-web-install-button>
+    <div id="flash">
+      <button id="go" type="button">Flashear firmware</button>
+      <progress id="bar" max="100" value="0" hidden></progress>
+      <p id="status" role="status"></p>
+    </div>
 
     <ul>
       <li>Usá un cable USB de datos, conectado directo a la PC.</li>
       <li>Para entrar en modo actualización, mantené apretado el botón de actualización de la MANCO mientras la conectás al USB de la computadora.</li>
-      <li>Al actualizar, si aparece la opción <b>Erase device</b>, dejala sin marcar.</li>
+      <li>Actualizar no borra tus ajustes ni la calibración.</li>
+      <li>Cerrá la MANCO App antes de flashear.</li>
     </ul>
   </div>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
-let catalog, blobUrl;
+// Se graba con esptool-js directamente: solo se escriben las dos partes de la actualizacion y nunca se borra la memoria.
+const ESPTOOL = 'https://unpkg.com/esptool-js@0.4.7/bundle.js';
+let catalog, busy = false;
 
-if (!('serial' in navigator)) $('warn').hidden = false;
+if (!('serial' in navigator)) { $('warn').hidden = false; $('go').disabled = true; }
 
 fetch('catalog.json', { cache: 'no-store' }).then(r => r.json()).then(c => {
   catalog = c;
@@ -85,26 +91,83 @@ function update() {
   const d = catalog.devices[$('device').value];
   const v = d.versions[$('version').value];
   $('note').textContent = v?.note || '';
-  if (!v) return;
-  const part = (file, offset) => ({ path: new URL(file, location.href).href, offset });
-  const manifest = {
-    name: `MANCO ${d.name}`,
-    version: v.version,
-    // true = ESP Web Tools pregunta si borrar (sin marcar); false borraria toda la memoria
-    new_install_prompt_erase: true,
-    new_install_improv_wait_time: 0,
-    builds: [{
-      chipFamily: d.chipFamily,
-      parts: [part('firmware/otadata-blank.bin', 0xE000), part(v.update, 0x10000)]
-    }]
-  };
-  if (blobUrl) URL.revokeObjectURL(blobUrl);
-  blobUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
-  $('flash').setAttribute('manifest', blobUrl);
+  say('');
+}
+
+function say(text, error = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('err', error);
+}
+
+// esptool-js 0.4 recibe el archivo como texto binario (un caracter por byte)
+async function load(file) {
+  const r = await fetch(file, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`No se pudo descargar el firmware (${r.status}).`);
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return text;
+}
+
+async function flash() {
+  const d = catalog.devices[$('device').value];
+  const v = d.versions[$('version').value];
+  let port;
+  try {
+    port = await navigator.serial.requestPort();
+  } catch {
+    return; // se cerro la lista de puertos sin elegir
+  }
+
+  busy = true;
+  $('go').disabled = $('device').disabled = $('version').disabled = true;
+  $('bar').hidden = false;
+  $('bar').value = 0;
+  let transport, writing = false, wrongChip = false;
+  try {
+    say('Descargando firmware…');
+    const [{ ESPLoader, Transport }, otadata, app] = await Promise.all(
+      [import(ESPTOOL), load('firmware/otadata-blank.bin'), load(v.update)]);
+
+    say('Conectando…');
+    transport = new Transport(port);
+    const loader = new ESPLoader({ transport, baudrate: 115200, romBaudrate: 115200 });
+    await loader.main();
+    if ((wrongChip = loader.chip.CHIP_NAME !== d.chipFamily))
+      throw new Error(`El dispositivo conectado es ${loader.chip.CHIP_NAME} y este firmware es para ${d.chipFamily}. Revisá la opción «Dispositivo».`);
+
+    writing = true;
+    say('Grabando… no desconectes el cable.');
+    await loader.writeFlash({
+      fileArray: [{ data: otadata, address: 0xE000 }, { data: app, address: 0x10000 }],
+      flashSize: 'keep', flashMode: 'keep', flashFreq: 'keep',
+      eraseAll: false,
+      compress: true,
+      reportProgress: (i, written, total) => { if (i === 1) $('bar').value = Math.round(written / total * 100); }
+    });
+    writing = false;
+    await loader.hardReset();
+    say(`Listo: v${v.version} instalada. Desconectá y volvé a conectar el USB.`);
+  } catch (e) {
+    console.error(e);
+    const hint = wrongChip ? '' : writing
+      ? 'Se cortó la grabación. Volvé a entrar en modo actualización y repetí.'
+      : 'Revisá el cable, cerrá la MANCO App y volvé a entrar en modo actualización.';
+    say(`${e.message || e} ${hint}`, true);
+    $('bar').hidden = true;
+  } finally {
+    try { await transport?.disconnect(); } catch {}
+    busy = false;
+    $('go').disabled = $('device').disabled = false;
+    $('version').disabled = false;
+  }
 }
 
 $('device').onchange = fillVersions;
 $('version').onchange = update;
+$('go').onclick = flash;
+window.onbeforeunload = e => { if (busy) e.preventDefault(); };
 </script>
 </body>
 </html>
