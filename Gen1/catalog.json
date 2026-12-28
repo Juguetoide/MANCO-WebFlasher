@@ -6,6 +6,11 @@
       "chipFamily": "ESP32-S3",
       "versions": [
         {
+          "version": "1.0.12",
+          "update": "firmware/lightgun/MANCO-Gen1-v1.0.12-update.bin",
+          "note": "Con la pistola en modo Run, apretar el boton BOOT de la S3 (GPIO0) entra directo a calibracion."
+        },
+        {
           "version": "1.0.11",
           "update": "firmware/lightgun/MANCO-Gen1-v1.0.11-update.bin"
         },
