@@ -8,7 +8,7 @@
         {
           "version": "1.0.12",
           "update": "firmware/lightgun/MANCO-Gen1-v1.0.12-update.bin",
-          "note": "Con la pistola en modo Run, apretar el boton BOOT de la S3 (GPIO0) entra directo a calibracion."
+          "note": "Con la MANCO conectada, apretar el botón BOOT entra directo a calibración."
         },
         {
           "version": "1.0.11",
