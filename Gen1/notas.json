@@ -1,5 +1,5 @@
 {
-    "lightgun":  {
-                     "1.0.12":  "Con la pistola en modo Run, apretar el boton BOOT de la S3 (GPIO0) entra directo a calibracion."
-                 }
+  "lightgun": {
+    "1.0.12": "Con la MANCO conectada, apretar el botón BOOT entra directo a calibración."
+  }
 }
